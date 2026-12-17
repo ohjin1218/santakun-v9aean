@@ -51,6 +51,8 @@ body.port #acorn{font-size:28px;min-width:0;padding:4px 14px}
 #bubble{position:fixed;z-index:6;font-size:18px;padding:8px 14px;max-width:250px;transform:translate(-50%,-100%);display:none;cursor:pointer;border-radius:18px;font-weight:700;box-shadow:0 4px 0 rgba(0,0,0,.18)}
 #bubble b{display:block;font-size:14px;color:#2f7de0}
 #bubble:after{content:'';position:absolute;left:50%;bottom:-12px;margin-left:-10px;border:10px solid transparent;border-top-color:#fff;border-bottom:0}
+.pop.minus{color:#ff8a8a;text-shadow:0 2px 0 #5a1414,2px 0 0 #5a1414,-2px 0 0 #5a1414,0 -2px 0 #5a1414}
+.pop.big{font-size:38px;font-weight:900}
 .pop{position:fixed;z-index:6;font-size:28px;pointer-events:none;color:#6dff7e;text-shadow:0 2px 0 #0b3d14,2px 0 0 #0b3d14,-2px 0 0 #0b3d14,0 -2px 0 #0b3d14,1.5px 1.5px 0 #0b3d14,-1.5px -1.5px 0 #0b3d14;white-space:nowrap;transform:translateX(-50%)}
 #toast{top:130px;left:50%;transform:translateX(-50%);white-space:nowrap;z-index:7;font-size:22px;padding:12px 22px;line-height:1.4}
 #toast b{font-size:26px;color:#6dff7e}
@@ -105,7 +107,7 @@ body.port #full.dress>div{left:12px;right:12px;bottom:12px;height:56%}
 .list .box{font-size:18px}
 </style></head><body class="land">
 <canvas id="c"></canvas>
-<div id="top" class="ui hide"><div id="season" class="chip out">🌸 봄 1주</div><div id="acorn" class="chip">💵 3,000만 원</div><div id="local" class="chip btn out">🏠 0%</div></div>
+<div id="top" class="ui hide"><div id="season" class="chip out">🌸 봄 1주</div><div id="acorn" class="chip">💵 30만 원</div><div id="local" class="chip btn out hide">🏠 0%</div></div>
 <div id="tr" class="ui hide"><div class="chip btn" id="spd">🐇</div><div class="chip btn" id="pause">⏸</div><div class="chip btn" id="gear">⚙️</div></div>
 <div id="menu" class="ui hide">
  <div class="chip btn hide out" data-m="news">📰<span>소식</span><i class="dot"></i></div>
@@ -140,21 +142,20 @@ const $=id=>document.getElementById(id);
 const show=(id,on)=>$(id).classList.toggle('hide',!on);
 const INK='#34261e';
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
-/* 12-17 돈 단위: 게임 안 숫자 1 = 1만 원 (1부 값표 × 1만 원 — 1톤 냉장 탑차 약 3,000만 원 등 현실 값과 맞음) */
-function won(a){const w=Math.round(a*10000);const s=w<0?'−':'';let v=Math.abs(w);
-  if(v>=1e8){const e=Math.floor(v/1e8),m=Math.round((v%1e8)/1e4);return s+e+'억'+(m?' '+m.toLocaleString('ko-KR')+'만':'')+' 원';}
-  if(v>=1e4)return s+Math.round(v/1e4).toLocaleString('ko-KR')+'만 원';return s+(Math.round(v/100)*100).toLocaleString('ko-KR')+'원';}
+/* 12-17 밤 돈 단위: 아이 손 크기 — 숫자 그대로 '원'. 손님 한 명이 계산할 때마다 돈이 들어옴 (아빠: '돈 느낌', '지우에게 어렵다') */
+function won(a){const v=Math.round(Math.abs(a)/100)*100,sg=a<0?'−':'';if(v<10000)return sg+v.toLocaleString('ko-KR')+'원';
+  const m=Math.floor(v/10000),r=v%10000;return sg+m.toLocaleString('ko-KR')+'만'+(r?' '+r.toLocaleString('ko-KR')+'원':' 원');}
 function rng(s){let a=s>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=a;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};}
 const R=rng(11);
 
 /* ══════════ 저장 ══════════ */
 const KEY='santakun.save1';
-const NEW=()=>({v:1,started:false,company:'',mate:{name:'',g:'boy'},
+const NEW=()=>({v:2,started:false,company:'',mate:{name:'',g:'boy'},
   look:{j:{hair:'pony',hc:1,shirt:0,pants:0,hat:'none'},m:{hair:'short',hc:2,shirt:4,pants:1,hat:'cap'}},
-  owned:[],acorn:3000,piggy:0,ups:0,t:0,monthIn:0,lastMonth:0,tut:0,flags:{},choice1:null,regulars:0,
+  owned:[],acorn:300000,piggy:0,ups:0,t:0,monthIn:0,monthCost:0,weekCost:0,lastMonth:0,tut:0,flags:{},choice1:null,regulars:0,
   news:[],cards:[],met:[],unread:{news:0,book:0},voice:true,speed:1,play:0,log:[]});
 let S=NEW();
-try{if(!NOSAVE){const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===1)S=Object.assign(NEW(),s);}}catch(e){}
+try{if(!NOSAVE){const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===2)S=Object.assign(NEW(),s);}}catch(e){}
 function save(){if(NOSAVE)return;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist();}catch(e){}
 /* 놀이 기록 (아이패드 안에만) */
@@ -233,15 +234,15 @@ let compSign=null;function setCompanySign(){if(compSign)shop.remove(compSign);if
 
 /* ── 작은 업그레이드 8개 (결정 1) ── 값 150부터 약 10%씩, 하나에 손님 +2% */
 const UPS=[
- {n:'진열대 한 칸 더',c:120,x:-10.6,z:24.4,make:g=>{box(1.8,1,1,WOOD,0,0,0,g);for(let i=0;i<3;i++)box(.4,.4,.4,['#f7f4ee','#d9a05b','#e0533d'][i],-.6+i*.6,1,0,g);return[-.9,.9,-.5,.5];}},
- {n:'계산대 종',c:5,x:-6.6,z:24.6,make:()=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:'#f2c94c'}));b.position.set(2.3,2.7,2.7);shop.add(b);return null;}},
- {n:'화분 두 개',c:10,x:-8.6,z:24.8,make:g=>{for(const dx of[-.6,.6]){box(.6,.5,.6,'#c98d5a',dx,0,0,g);box(.7,.5,.7,dx<0?'#e78aa0':'#f2c94c',dx,.5,0,g);}return null;}},
- {n:'장바구니',c:20,x:-12.4,z:22,make:g=>{box(.9,.6,.6,'#e0533d',0,0,0,g);box(.9,.06,.06,INK,0,.85,0,g,{ink:false});return[-.45,.45,-.3,.3];}},
- {n:'손님 의자',c:30,x:-11.2,z:20.2,make:g=>{box(.9,.45,2,WOOD,0,0,0,g);box(.2,.7,2,WOOD,-.35,.45,0,g);return[-.45,.45,-1,1];}},
- {n:'간판 불빛',c:80,x:-6.6,z:24.6,make:()=>{signBoard.material=new THREE.MeshBasicMaterial({color:'#fff8d8'});
+ {n:'진열대 한 칸 더',c:50000,x:-10.6,z:24.4,make:g=>{box(1.8,1,1,WOOD,0,0,0,g);for(let i=0;i<3;i++)box(.4,.4,.4,['#f7f4ee','#d9a05b','#e0533d'][i],-.6+i*.6,1,0,g);return[-.9,.9,-.5,.5];}},
+ {n:'계산대 종',c:5000,x:-6.6,z:24.6,make:()=>{const b=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8,0,Math.PI*2,0,Math.PI/2),new THREE.MeshLambertMaterial({color:'#f2c94c'}));b.position.set(2.3,2.7,2.7);shop.add(b);return null;}},
+ {n:'화분 두 개',c:10000,x:-8.6,z:24.8,make:g=>{for(const dx of[-.6,.6]){box(.6,.5,.6,'#c98d5a',dx,0,0,g);box(.7,.5,.7,dx<0?'#e78aa0':'#f2c94c',dx,.5,0,g);}return null;}},
+ {n:'장바구니',c:15000,x:-12.4,z:22,make:g=>{box(.9,.6,.6,'#e0533d',0,0,0,g);box(.9,.06,.06,INK,0,.85,0,g,{ink:false});return[-.45,.45,-.3,.3];}},
+ {n:'손님 의자',c:30000,x:-11.2,z:20.2,make:g=>{box(.9,.45,2,WOOD,0,0,0,g);box(.2,.7,2,WOOD,-.35,.45,0,g);return[-.45,.45,-1,1];}},
+ {n:'간판 불빛',c:50000,x:-6.6,z:24.6,make:()=>{signBoard.material=new THREE.MeshBasicMaterial({color:'#fff8d8'});
    for(const dx of[-1.5,1.5]){const b=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),new THREE.MeshBasicMaterial({color:'#ffe27a'}));b.position.set(dx,5.55,2.3);shop.add(b);}return null;}},
- {n:'차양 넓히기',c:150,x:-6.6,z:24.6,make:()=>{awning.scale.set(1.12,1,1.35);awning.position.z=.5;return null;}},
- {n:'시원한 냉장고',c:250,x:-2.7,z:20.4,make:g=>{box(1,1.9,.9,'#e8f4fa',0,0,0,g);box(.8,1.3,.06,'#9fd3ea',0,.4,.47,g,{ink:false});return[-.5,.5,-.45,.45];}},
+ {n:'차양 넓히기',c:80000,x:-6.6,z:24.6,make:()=>{awning.scale.set(1.12,1,1.35);awning.position.z=.5;return null;}},
+ {n:'시원한 냉장고',c:150000,x:-2.7,z:20.4,make:g=>{box(1,1.9,.9,'#e8f4fa',0,0,0,g);box(.8,1.3,.06,'#9fd3ea',0,.4,.47,g,{ink:false});return[-.5,.5,-.45,.45];}},
 ];
 function placeUp(i,grow){const u=UPS[i];const g=new THREE.Group();g.position.set(u.x,.06,u.z);scene.add(g);const c=u.make(g);
   if(c)COL.push([u.x+c[0],u.x+c[1],u.z+c[2],u.z+c[3]]);if(grow){g.scale.y=.01;GROW.push({g,t:0});}}
@@ -253,7 +254,7 @@ function makePad(x,z,col,txt,r){const g=new THREE.Group();g.position.set(x,0,z);
   const sp=label(txt,3.2,col==='#ff5a5a'?'#ff8a8a':null);sp.position.y=2.6;g.add(sp);g.userData={ring,sp,r:r||1.1};return g;}
 let upPad=null;
 function refreshUpPad(){if(upPad){scene.remove(upPad);upPad=null;}if(S.ups>=UPS.length||S.tut<5||S.play<(S.upAt||0))return;
-  const u=UPS[S.ups],ok=S.acorn>=u.c;
+  const u=UPS[S.ups],ok=S.acorn-u.c>=KEEP;
   upPad=makePad(u.x,u.z,ok?'#3ee05a':'#ff5a5a',['🔨 '+u.n,'💵 '+won(u.c)]);upPad.userData.ok=ok;upPad.userData.i=S.ups;}
 /* 금고 · 돈다발 (12-17: 번 돈이 눈에 보이게) */
 const PIG={x:-2.7,z:22.8};const PIGPAD={x:-2.7,z:25.3};
@@ -263,20 +264,28 @@ const pile=new THREE.Group();pig.add(pile);
 const pigPad=makePad(PIGPAD.x,PIGPAD.z,'#ffc53d',['💰 금고','밟으면 받아요'],1.1);
 pigPad.userData.sp.position.y=4.6;
 COL.push([PIG.x-.9,PIG.x+.9,PIG.z-.6,PIG.z+.6]);
-const BILL='#7fb069',BAND='#fff6e2';
-function bundle(p,x,y,z,ry){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry||0;p.add(g);box(.9,.24,.44,BILL,0,0,0,g,{shadow:false});box(.2,.25,.45,BAND,0,0,0,g,{ink:false,shadow:false});return g;}
-let pileN=-1;function updatePile(){const n=Math.min(40,Math.ceil(S.piggy/50));if(n===pileN)return;pileN=n;pile.clear();   /* 돈다발 하나 = 50만 원 */
-  for(let i=0;i<n;i++){const L=Math.floor(i/4),k=i%4;bundle(pile,-.47+(k%2)*.94,1.42+L*.27,-.24+Math.floor(k/2)*.48,(L%2)*.06);}}
-function flyCash(n){for(let i=0;i<Math.min(8,n);i++){const g=bundle(scene,PIG.x,1.8,PIG.z,0);const t0=performance.now()+i*70;
-  (function f(){const k=Math.max(0,(performance.now()-t0)/450);const tx=P.x,tz=P.z;g.position.set(PIG.x+(tx-PIG.x)*k,1.8+Math.sin(k*Math.PI)*2.2+k*.2,PIG.z+(tz-PIG.z)*k);g.rotation.y+=.3;
-    if(k<1)requestAnimationFrame(f);else scene.remove(g);})();}}
+const KEEP=50000;   /* 물건값으로 남겨 둘 돈 (1부 '짓고 나서 남겨 둘 돈' 규칙을 아이 크기로) */
+const NOTE={50000:'#f2c94c',10000:'#7fb069',5000:'#f08a5d',1000:'#6fa8dc'};   /* 한국 지폐 색: 오만 원 노랑 · 만 원 초록 · 오천 원 주황 · 천 원 파랑 */
+function note(p,v,x,y,z,ry){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry||0;p.add(g);
+  if(v<1000){cyl(.16,.06,v>=500?'#d9dde2':'#e0b85a',0,0,0,g,{seg:12,shadow:false});return g;}
+  box(.78,.05,.38,NOTE[v],0,0,0,g,{shadow:false});box(.16,.055,.16,'#fffaf0',.2,0,0,g,{ink:false,shadow:false});return g;}
+function splitNotes(w){const out=[];for(const v of[50000,10000,5000,1000,500,100])while(w>=v&&out.length<12){out.push(v);w-=v;}return out;}
+let pigTxt='';function pigLabel(){const t=S.piggy>=100?won(S.piggy):'밟으면 받아요';if(t===pigTxt)return;pigTxt=t;const o=pigPad.userData.sp;pigPad.remove(o);o.material.map.dispose();
+  const sp=label(['💰 금고',t],3.2);sp.position.y=4.6;pigPad.add(sp);pigPad.userData.sp=sp;}
+let pileN=-1;function updatePile(){const man=Math.min(48,Math.floor(S.piggy/10000)),chon=Math.floor((S.piggy%10000)/1000),key=man*10+chon;if(key===pileN)return;pileN=key;pile.clear();
+  for(let i=0;i<man;i++){const L=Math.floor(i/4),k=i%4;note(pile,10000,-.4+(k%2)*.8,1.42+L*.07,-.22+Math.floor(k/2)*.44,((i*7)%5-2)*.05);}
+  const top=1.42+Math.ceil(man/4)*.07;for(let i=0;i<chon;i++)note(pile,1000,-.4+(i%2)*.8,top+Math.floor(i/2)*.07,.22,((i*3)%5-2)*.06);}
+function flyNotes(w,from,to,cb){const ns=splitNotes(w);ns.forEach((v,i)=>{const g=note(scene,v,from.x,2,from.z,0);const t0=performance.now()+i*90;
+  (function f(){const k=Math.max(0,Math.min(1,(performance.now()-t0)/550));const T=typeof to==='function'?to():to;g.position.set(from.x+(T.x-from.x)*k,2+Math.sin(k*Math.PI)*2+(T.y-2)*k,from.z+(T.z-from.z)*k);g.rotation.y+=.25;
+    if(k<1)requestAnimationFrame(f);else{scene.remove(g);if(i===ns.length-1&&cb)cb();}})();});}
+function flyCash(w){flyNotes(Math.min(w,120000),PIG,()=>({x:P.x,y:2.4,z:P.z}));}
 
 /* ══════════ 사람 (블록 몸 + 꾸미기) ══════════ */
 const SHIRT=['#f08a7a','#f4a259','#f2c94c','#7fb069','#7cc7b2','#6fa8dc','#a78bd4','#f3a6c8','#ffffff','#5a5348'];
 const PANTS=['#3b4a7a','#5a5348','#7a5434','#2f5d50','#c9a07a','#8a6fb0'];
 const HAIRC=['#2e2420','#4a3025','#7a5434','#b5895a'];
 const HAIRS={pony:'묶은 머리',long:'긴 머리',bob:'단발',short:'짧은 머리',buzz:'까까 머리'};
-const HATS={none:['없음',0],cap:['야구 모자',0],beanie:['털모자',3],ribbon:['리본',1],flower:['꽃핀',1]};
+const HATS={none:['없음',0],cap:['야구 모자',0],beanie:['털모자',15000],ribbon:['리본',5000],flower:['꽃핀',5000]};
 function person(look,skin){const g=new THREE.Group();skin=skin||'#f6d3b3';const sh=SHIRT[look.shirt],pa=PANTS[look.pants],hc=HAIRC[look.hc];
   const hip=x=>{const p=new THREE.Group();p.position.set(x,.95,0);g.add(p);box(.42,.95,.42,pa,0,-.95,0,p);return p;};
   const arm=x=>{const p=new THREE.Group();p.position.set(x,1.9,0);g.add(p);box(.34,.62,.36,sh,0,-.62,0,p);box(.3,.38,.32,skin,0,-1,0,p);return p;};
@@ -304,18 +313,18 @@ function buildPeople(){const pj=jiwoo&&jiwoo.position.clone(),ry=jiwoo&&jiwoo.ro
   jiwoo.position.copy(pj||new THREE.Vector3(P.x,0,P.z));if(ry!==undefined)jiwoo.rotation.y=ry;mate.position.copy(pm||new THREE.Vector3(P.x+1.6,0,P.z+1.8));}
 /* 단골 4명 (2부 · 스토리라인 v2) */
 const REG=[
- {id:'guard',name:'경비 아저씨',look:{hair:'buzz',hc:0,shirt:9,pants:0,hat:'cap'},buy:'🍞',line:'빵은 역시 아침에 사야지.'},
- {id:'twins',name:'쌍둥이 엄마',look:{hair:'long',hc:1,shirt:7,pants:4,hat:'none'},buy:'🥛',line:'여기 우유는 늘 있어서 좋아요.'},
- {id:'soccer',name:'축구부 형',look:{hair:'short',hc:0,shirt:5,pants:1,hat:'none'},buy:'🥛',line:'우유 두 개요. 연습 끝나면 목말라서.'},
- {id:'student',name:'고양이 키우는 대학생',look:{hair:'bob',hc:3,shirt:6,pants:3,hat:'beanie'},buy:'🍎',line:'사과 하나요. 고양이가 냄새를 좋아해요.'},
+ {id:'guard',name:'경비 아저씨',look:{hair:'buzz',hc:0,shirt:9,pants:0,hat:'cap'},buy:'🍞',list:['bread'],line:'빵은 역시 아침에 사야지.'},
+ {id:'twins',name:'쌍둥이 엄마',look:{hair:'long',hc:1,shirt:7,pants:4,hat:'none'},buy:'🥛',list:['milk','milk','bread'],line:'여기 우유는 늘 있어서 좋아요.'},
+ {id:'soccer',name:'축구부 형',look:{hair:'short',hc:0,shirt:5,pants:1,hat:'none'},buy:'🥛',list:['milk','milk'],line:'우유 두 개요. 연습 끝나면 목말라서.'},
+ {id:'student',name:'고양이 키우는 대학생',look:{hair:'bob',hc:3,shirt:6,pants:3,hat:'beanie'},buy:'🍎',list:['apple'],line:'사과 하나요. 고양이가 냄새를 좋아해요.'},
 ];
 
 /* ══════════ 손님 ══════════ */
 const ROADZ=28;const NPC=[];
 function spawnCustomer(reg){
   const look=reg?reg.look:{hair:Object.keys(HAIRS)[Math.floor(R()*5)],hc:Math.floor(R()*4),shirt:Math.floor(R()*10),pants:Math.floor(R()*6),hat:R()<.3?'cap':'none'};
-  const p=person(look,['#f6d3b3','#e8b88f','#c98d64'][Math.floor(R()*3)]);const fromW=R()<.5;const sx=fromW?-34:20;
-  const route=[[sx,ROADZ],[DOOR.x,ROADZ],[DOOR.x,DOOR.z],['in'],[DOOR.x,ROADZ],[fromW?20:-34,ROADZ],['bye']];
+  const p=person(look,['#f6d3b3','#e8b88f','#c98d64'][Math.floor(R()*3)]);const fromW=R()<.5;const sx=fromW?DOOR.x-16:DOOR.x+16;
+  const route=[[sx,ROADZ],[DOOR.x,ROADZ],[DOOR.x,DOOR.z],['in'],[DOOR.x,ROADZ],[fromW?DOOR.x+16:DOOR.x-16,ROADZ],['bye']];
   const s={p,route,k:0,x:sx,z:ROADZ,wait:0,bag:null,reg};p.position.set(sx,0,ROADZ);
   if(reg){const sp=label([reg.name],2.8);sp.position.y=3.9;p.add(sp);s.tagSp=sp;}
   NPC.push(s);return s;}
@@ -339,8 +348,8 @@ function stepDialog(dt){
   const[sx,sy,ok]=toScreen(o.position.x,o.position.y+3.3,o.position.z);const b=$('bubble');
   b.innerHTML=`<b>${nameOf(dCur.who)}</b>${dCur.text}`;b.style.left=Math.max(160,Math.min(innerWidth-160,sx))+'px';b.style.top=Math.max(110,sy)+'px';b.style.display=ok?'block':'none';}
 function addNews(t){S.news.unshift(t);S.unread.news++;$('news').textContent='📰 '+t;show('news',true);badge();}
-function pop(x,y,z,s){const d=document.createElement('div');d.className='pop';d.textContent=s;document.body.appendChild(d);const t0=performance.now();
-  (function f(){const k=(performance.now()-t0)/1000;const[sx,sy]=toScreen(x,y+k*1.5,z);d.style.left=sx+'px';d.style.top=sy+'px';d.style.opacity=1-k;if(k<1)requestAnimationFrame(f);else d.remove();})();}
+function pop(x,y,z,s,big){const d=document.createElement('div');d.className='pop'+(big?' big':'')+(s.includes('−')?' minus':'');d.textContent=s;document.body.appendChild(d);const t0=performance.now();
+  (function f(){const k=(performance.now()-t0)/1000;const[sx,sy]=toScreen(x,y+k*1.5,z);d.style.left=sx+'px';d.style.top=sy+'px';d.style.opacity=Math.min(1,(1.8-k)/.5);if(k<1.8)requestAnimationFrame(f);else d.remove();})();}
 function setAcorn(d){$('acorn').textContent='💵 '+won(S.acorn);if(d>0){$('acorn').classList.add('up');setTimeout(()=>$('acorn').classList.remove('up'),180);}}
 function badge(){document.querySelectorAll('#menu .btn').forEach(b=>{const k=b.dataset.m,n=S.unread[k]||0,d=b.querySelector('.dot');d.style.display=n?'flex':'none';d.textContent=n;});}
 function openMenu(k){const b=document.querySelector(`#menu [data-m=${k}]`);if(b&&b.classList.contains('hide')){b.classList.remove('hide');}}
@@ -362,15 +371,15 @@ function giveCard(no,name,line){if(S.cards.includes(no))return;S.cards.push(no);
 function shopPanel(){
   const tut=S.tut===1;if(tut){S.tut=2;tutTo(2);}
   const filled=S.tut>2?3:(S.flags.shelf||0);
-  const items=[['🥛','우유 1L',22,29],['🍞','식빵',30,40],['🍎','사과 1개',45,60]];   /* 100원 단위 · 2026 마트 값 기준 (마진 약 25%) */
+  const items=GOODS.map(g=>[g.i,g.n,g.buy/100,g.sell/100]);
   const p=priceUp();
   openPanel(`<h2>🏪 ${S.company||'우리 가게'} <div class="chip btn say" id="psay">🔊</div></h2><span class="tag">④ 팔기</span>
    <div class="shelf">${items.map((it,i)=>`<div class="slot btn ${i<filled?'full':''} ${S.tut===2&&i===filled?'glow':''}" data-i="${i}">${i<filled?it[0]:'＋'}</div>`).join('')}</div>
    <div class="row" style="font-size:22px">🚚 이웃에서 사 와서 → 🏪 조금 더 받고 팔아요 → 💰</div>
-   ${S.tut>2?`<div>이번 달 남긴 돈 <span class="big">${won(S.monthIn)}</span></div>
+   ${S.tut>2?`<div>이번 달 손님이 낸 돈 <span class="big">${won(S.monthIn)}</span></div>
    <div class="row"><span class="chip btn" id="more" style="height:48px;padding:0 16px;font-size:17px">자세히</span></div>
    <div id="moreBox" class="hide" style="font-size:17px">${items.map(it=>`<div class="box" style="margin:6px 0">${it[0]} ${it[1]}: 사 온 값 ${fmt((it[2]+p)*100)}원 → 파는 값 ${fmt((it[3]+(S.choice1==='up'&&p?1:0))*100)}원 · 하나에 ${fmt((it[3]-it[2]-(S.choice1==='up'&&p?0:p))*100)}원 남음</div>`).join('')}
-   <div class="box" style="margin:6px 0">한 달 나가는 돈 (월급·전기·가게 빌린 값) 400만 원 · ❤️ 단골 ${S.regulars}명</div></div>`:''}`,
+   <div class="box" style="margin:6px 0">🚚 물건값은 일주일에 한 번 번개 상사 트럭에 내요</div><div class="box" style="margin:6px 0">한 달에 한 번: 가게 빌린 값·전기 ${won(RUN)} · ❤️ 단골 ${S.regulars}명</div></div>`:''}`,
    S.tut===2?'물건부터 채우자! 빈 칸을 눌러 봐.':`${S.company||'우리 가게'}. 이웃에서 사 와서 조금 더 받고 팔아요.`);
   const mo=$('more');if(mo)mo.onclick=()=>$('moreBox').classList.toggle('hide');
   document.querySelectorAll('.slot').forEach(el=>el.onclick=()=>{if(S.tut!==2)return;const i=+el.dataset.i,f=S.flags.shelf||0;if(i!==f)return;
@@ -378,31 +387,48 @@ function shopPanel(){
     const nx=document.querySelector(`.slot[data-i="${f+1}"]`);if(nx)nx.classList.add('glow');
     if(S.flags.shelf>=3){log('진열 끝');setTimeout(()=>{closePanel();S.tut=3;tutTo(3);save();},700);}});}
 function priceUp(){return S.flags.oilUp&&!S.flags.oilDown?1:0;}
+/* 물건 (2026 마트 값 · 가게가 남기는 몫 약 25%) */
+const GOODS=[{k:'milk',i:'🥛',n:'우유 1L',buy:2200,sell:2900},{k:'bread',i:'🍞',n:'식빵',buy:3000,sell:4000},{k:'apple',i:'🍎',n:'사과 1개',buy:4500,sell:6000}];
+const upNow=()=>S.choice1==='up'&&priceUp();
+function sell(list){   /* 손님 한 명 계산: 낸 돈은 금고로, 물건값은 일주일에 한 번 번개 상사에 */
+  let pay=0,cost=0;for(const k of list){const g=GOODS.find(x=>x.k===k);pay+=g.sell+(upNow()?100:0);cost+=g.buy+(priceUp()?100:0);}
+  S.piggy+=pay;S.monthIn+=pay;S.weekCost+=cost;S.monthCost+=cost;return pay;}
+function basket(){const r=R(),n=r<.5?1:r<.85?2:3,o=[];for(let i=0;i<n;i++)o.push(['milk','milk','bread','bread','apple'][Math.floor(R()*5)]);return o;}
 
 /* ══════════ 경제 (1부 · 2부 그대로 + 작은 업그레이드) ══════════ */
 const WEEK=15,MONTH=60;   // 보통 빠르기
-function monthGross(m){   // 한 달 들어오는 돈 (팔고 남은 값) — 2부 6장
-  let g=1300;
-  if(m>=2&&m<=4&&S.choice1)g=S.choice1==='up'?1170:900;   // 작전 회의 1: 석 달 (㉠ 770 / ㉡ 500 + 운영비 400)
-  return g*(1+.02*S.ups);}
-const RUN=400;
+const RUN=20000;   /* 한 달에 한 번: 가게 빌린 값·전기 (아이 손 크기) */
 const SEAS=['🌸 봄','☀️ 여름','🍂 가을','❄️ 겨울'];
 function calLabel(){const w=Math.floor(S.t/WEEK);const s=Math.floor(w/12)%4;return`${SEAS[s]} ${w%12+1}주`;}
 function monthName(m){return['봄','여름','가을','겨울'][Math.floor(m/3)%4]+' '+(m%3+1)+'달';}
+function payOut(w){const a=Math.min(w,S.piggy);S.piggy-=a;const b=Math.min(w-a,S.acorn);S.acorn-=b;if(b)setAcorn(-b);}   /* 금고에서 먼저, 모자라면 주머니에서 (빚은 없음) */
 function monthEnd(m){
-  const gross=S.monthIn,left=gross-RUN;
-  if(S.acorn<RUN){const need=RUN-S.acorn;const take=Math.min(need,S.piggy);S.piggy-=take;S.acorn+=take;}
-  S.acorn-=RUN;setAcorn(-RUN);log('월말',{m,gross:Math.round(gross),left:Math.round(left)});
-  S.monthIn=0;
+  if(S.weekCost>0)truckCome(true);
+  const gross=S.monthIn,cost=S.monthCost,left=gross-cost-RUN;payOut(RUN);
+  log('월말',{m,gross:Math.round(gross),cost:Math.round(cost),left:Math.round(left)});S.monthIn=0;S.monthCost=0;
+  const body=`<div class="row" style="font-size:24px">🙂 손님이 낸 돈 <b>${won(gross)}</b></div>
+     <div class="row" style="font-size:24px">− 🚚 물건 사 온 값 <b>${won(cost)}</b></div>
+     <div class="row" style="font-size:24px">− 🏠 가게 빌린 값·전기 <b>${won(RUN)}</b></div>
+     <div class="row" style="font-size:28px">= 💰 남은 돈 <span class="big" style="${left<0?'color:#e5484d':''}">${won(left)}</span></div>`;
   if(!S.flags.firstSettle){S.flags.firstSettle=1;
-    openCard(`<h2>📒 첫 월말 정산 <span style="font-size:18px">${monthName(m)}</span></h2>
-     <div class="row" style="font-size:24px">🙂 손님이 낸 돈 <b>${won(gross/.25)}</b></div>
-     <div class="row" style="font-size:24px">− 🚚 물건 사 온 값 <b>${won(gross/.25*.75)}</b></div>
-     <div class="row" style="font-size:24px">− 🧑‍🍳 월급·전기·가게 빌린 값 <b>400만 원</b></div>
-     <div class="row" style="font-size:28px">= 💰 남은 돈 <span class="big">${won(left)}</span></div>`,
-     `첫 월말 정산. 손님이 낸 돈에서 물건 사 온 값과 월급, 전기, 가게 빌린 값을 빼면 ${won(left)}이 남았어요.`,'좋아!',()=>giveCard('②','회사','사람들이 모여 일하고 무언가를 파는 곳'));}
+    openCard(`<h2>📒 첫 월말 정산 <span style="font-size:18px">${monthName(m)}</span></h2>${body}`,
+     `첫 월말 정산. 손님이 낸 돈에서 물건 사 온 값과 가게 빌린 값을 빼면 ${won(left)}이 남았어요.`,'좋아!',()=>giveCard('②','회사','사람들이 모여 일하고 무언가를 파는 곳'));}
   else toast(`${monthName(m)} 정산 · 남은 돈 <b>${left>=0?'+':''}${won(left)}</b>`);
   save();}
+/* 번개 상사 트럭: 일주일에 한 번 와서 물건을 채우고 물건값을 받아 감 */
+const truck=new THREE.Group();scene.add(truck);truck.visible=false;
+box(1.8,1.6,3.2,'#e8e4da',0,.5,-.4,truck);box(1.8,1.2,1.3,'#6fa8dc',0,.5,1.9,truck);box(1.5,.5,.06,'#bcd6e6',0,1.1,2.56,truck,{ink:false});
+for(const[x,z]of[[-.9,-1.3],[.9,-1.3],[-.9,1.6],[.9,1.6]])cyl(.38,.3,'#3a3a3a',x,.38,z,truck,{rz:Math.PI/2,seg:12});
+{const t=label(['번개 상사'],2.6,'#ffffff');t.position.set(0,3.2,0);truck.add(t);}
+let truckT=-1,truckOwed=0;
+function truckCome(now){const w=Math.round(S.weekCost);if(w<=0)return;S.weekCost=0;payOut(w);truckOwed+=w;
+  if(now||truckT>=0){pop(PIG.x,3.4,PIG.z,'🚚 물건값 −'+won(w));truckOwed=0;return;}truckT=0;truck.visible=true;}
+function truckStep(dt){if(truckT<0)return;truckT+=dt;const sx=-34,stopX=DOOR.x+3.2,z=28.6;
+  let x;if(truckT<3)x=sx+(stopX-sx)*Math.min(1,truckT/3);else if(truckT<5.5)x=stopX;else x=stopX+(34-stopX)*Math.min(1,(truckT-5.5)/3);
+  truck.position.set(x,0,z);truck.rotation.y=Math.PI/2;
+  if(truckT>=3&&truckT-dt<3){pop(stopX,4,z,'🚚 물건값 −'+won(truckOwed),true);flyNotes(Math.min(truckOwed,60000),{x:PIG.x,z:PIG.z},{x:stopX,y:1.5,z});truckOwed=0;
+    if(!S.flags.truck1){S.flags.truck1=1;say('mate','번개 상사 트럭이다! 일주일 동안 판 물건값을 받아 가.');}}
+  if(truckT>8.5){truckT=-1;truck.visible=false;}}
 let toastT=0;function toast(h){$('toast').innerHTML=h;show('toast',true);toastT=2;}
 
 /* ══════════ 1장 이야기 (2부 6장) ══════════ */
@@ -427,8 +453,8 @@ function meeting1(){pausedBy++;log('작전 회의 1 시작');let pick=null;
   $('full').innerHTML=`<div style="font-size:22px;opacity:.75">작전 회의 1</div><h2 style="justify-content:center;font-size:32px">납품 값이 올랐다</h2>
    <div class="box" style="max-width:640px;font-size:21px">${S.mate.name}: "우리도 그냥 값 올려! 번개도 올렸잖아." <span class="chip btn say" id="msay" style="display:inline-flex;vertical-align:middle">🔊</span></div>
    <div style="width:min(640px,100%);text-align:left">
-   ${opt('up','🏷️⬆️','㉠ 우리도 값 올리기','하나에 남는 돈은 지켜요. 대신 손님이 조금 덜 올 수 있어요.',[['석 달 동안 한 달 남는 돈','770만 원 (원래 900만 원)'],['손님','10% 덜 옴'],['단골','−4']])}
-   ${opt('keep','🏷️','㉡ 값 그대로','손님을 지켜요. 대신 하나에 100원씩 덜 남아요.',[['석 달 동안 한 달 남는 돈','500만 원 (원래 900만 원)'],['손님','그대로'],['단골','+6']])}
+   ${opt('up','🏷️⬆️','㉠ 우리도 값 올리기','하나에 남는 돈은 지켜요. 대신 손님이 조금 덜 올 수 있어요.',[['우유 파는 값','2,900원 → 3,000원'],['우유 하나 남는 돈','700원 그대로'],['손님','조금 덜 옴 · 단골 −4']])}
+   ${opt('keep','🏷️','㉡ 값 그대로','손님을 지켜요. 대신 하나에 100원씩 덜 남아요.',[['우유 파는 값','2,900원 그대로'],['우유 하나 남는 돈','700원 → 600원'],['손님','그대로 · 단골 +6']])}
    <div style="font-size:18px;opacity:.75">둘 다 맞는 길이야. 마음에 드는 걸 골라!</div>
    <div class="row" style="justify-content:center"><div class="chip btn go soft" id="mgo">이걸로 정하기</div></div></div>`;
   show('full',true);const read='작전 회의 일. 납품 값이 올랐어요. 우리도 값을 올릴까, 값을 그대로 둘까? 둘 다 맞는 길이야.';speak(read);$('msay').onclick=()=>speak(read);
@@ -447,7 +473,7 @@ function result1(){const up=S.choice1==='up';
 const TODO={0:'👣 가게까지 걸어가 보자',1:'🚪 가게에 들어가 보자',2:'＋ 빈 진열대를 채우자',3:'🙂 첫 손님을 기다려 보자',4:'💰 금고를 밟아서 번 돈을 받자',5:'🔨 초록 발판에서 진열대를 늘리자',6:'🙂 손님이 늘었는지 보자'};
 let guide=null,idleT=0,hinted=false;
 function tutTo(n){S.tut=n;if(n>0)show('finger',false);idleT=0;hinted=false;log('배우기 '+n);
-  const line={0:'여기 눌러서 끌어 봐. 가게까지 가 보자!',1:'들어가 볼까?',3:'손님 온다!',4:'금고에 돈다발이 쌓였어! 밟아서 받아 봐.',5:'번 돈으로 진열대를 늘릴 수 있대! 초록 발판에 서 봐.',6:'손님이 늘었어!',7:'이제 마음대로 해 봐. 모르면 위를 봐!'}[n];
+  const line={3:'손님 온다! 계산하는 거 봐!',0:'여기 눌러서 끌어 봐. 가게까지 가 보자!',1:'들어가 볼까?',4:'금고에 돈다발이 쌓였어! 밟아서 받아 봐.',5:'번 돈으로 진열대를 늘릴 수 있대! 초록 발판에 서 봐.',6:'손님이 늘었어!',7:'이제 마음대로 해 봐. 모르면 위를 봐!'}[n];
   for(let i=DQ.length-1;i>=0;i--)if(DQ[i].tut)DQ.splice(i,1);if(dCur&&dCur.tut){dT=Math.min(dT,.01);speaking=false;}
   if(line)say('mate',line,{tut:1});
   if(n===3)setTimeout(()=>{const c=spawnCustomer(REG[0]);c.first=true;c.x=DOOR.x-10;c.p.position.x=c.x;c.route[0]=[c.x,ROADZ];},800);
@@ -457,11 +483,11 @@ function tutTo(n){S.tut=n;if(n>0)show('finger',false);idleT=0;hinted=false;log('
   save();}
 function tutTarget(){switch(S.tut){case 0:case 1:case 2:return{x:DOOR.x,z:DOOR.z+.6};case 4:return{x:PIGPAD.x,z:PIGPAD.z};case 5:return upPad?{x:upPad.position.x,z:upPad.position.z}:null;}return null;}
 function todoText(){if(S.tut<7)return TODO[S.tut]||'';
-  if(S.piggy>=100)return`💰 금고에 ${won(S.piggy)} 모였어요`;
+  if(S.piggy>=30000)return`💰 금고에 ${won(S.piggy)} 모였어요`;
   if(S.ups<UPS.length&&!upPad)return'🙂 손님 구경하기 · 곧 새 발판이 생겨요';
-  if(S.ups<UPS.length){const u=UPS[S.ups];return S.acorn>=u.c?`🔨 ${u.n} 사기 (${won(u.c)})`:`💵 ${won(u.c-S.acorn)} 더 모으면 ${u.n}`;}
+  if(S.ups<UPS.length){const u=UPS[S.ups];return S.acorn-u.c>=KEEP?`🔨 ${u.n} 사기 (${won(u.c)})`:`💵 ${won(u.c+KEEP-S.acorn)} 더 모으면 ${u.n}`;}
   return'🙂 손님 구경하며 가게 꾸리기';}
-function todoGoal(){if(S.tut<7)return tutTarget();if(S.piggy>=100)return{x:PIGPAD.x,z:PIGPAD.z};if(upPad&&upPad.userData.ok)return{x:upPad.position.x,z:upPad.position.z};return null;}
+function todoGoal(){if(S.tut<7)return tutTarget();if(S.piggy>=30000)return{x:PIGPAD.x,z:PIGPAD.z};if(upPad&&upPad.userData.ok)return{x:upPad.position.x,z:upPad.position.z};return null;}
 /* 길 찾기 (1칸 = 1, 부딪히는 곳 피해서) */
 function blocked(x,z){if(Math.abs(x)>34||Math.abs(z)>34)return true;for(const c of COL)if(x>c[0]-.6&&x<c[1]+.6&&z>c[2]-.6&&z<c[3]+.6)return true;return false;}
 function findPath(sx,sz,tx,tz){const N=70,O=35,idx=(i,j)=>i*N+j,si=Math.round(sx)+O,sj=Math.round(sz)+O,ti=Math.round(tx)+O,tj=Math.round(tz)+O;
@@ -570,7 +596,7 @@ const PRO=[
  ['🚚🏷️','"우유가 3,500원이라고요? 지난주엔 2,900원이었는데…"','쌍둥이 엄마'],
  ['⛄🧒🧒','"야. 이럴 거면 그냥 우리가 하자."','친구'],
  ['⛄🧒','"…진짜 할 거면 제대로 하자."','지우'],
- ['🌸🏪','봄. 둘은 마을 \'꼬마 사장님 대회\'에서 받은 창업 상금 3,000만 원으로 문 닫은 가게 하나를 빌렸다.',''],
+ ['🌸🏪','봄. 둘은 모아 둔 용돈을 합쳤다. 지우 20만 원, 친구 10만 원. 문 닫은 작은 가게 하나를 빌렸다.',''],
 ];
 function titleScreen(){const has=S.started;
   $('full').innerHTML=`<div id="title"><div class="art">🏪💰</div><h1>산타쿤</h1><p class="out">산업 키우기 타이쿤</p>
@@ -599,7 +625,7 @@ function naming(){
   $('nok').onclick=()=>{const c=$('nc').value.trim(),m=$('nm').value.trim();if(!c||!m){speak(!c?'회사 이름을 정해 줘.':'친구 이름을 정해 줘.');return;}
     S.company=c;S.mate.name=m;log('이름 짓기');buildPeople();closetPanel(false,'j');};}
 function enterVillage(){if(!S.started){S.started=true;log('마을 도착');}setCompanySign();buildPeople();
-  ['top','tr','menu','jump','todo','dash'].forEach(id=>show(id,true));
+  ['top','tr','menu','jump','todo'].forEach(id=>show(id,true));
   if(S.tut>=7){openMenu('news');openMenu('book');openMenu('closet');}
   for(let i=0;i<S.ups;i++)placeUp(i,false);refreshUpPad();setAcorn();badge();
   if(S.tut<3&&S.tut!==2)tutTo(S.tut===1?1:0);else if(S.tut===2){S.tut=1;tutTo(1);}else if(S.tut<7)tutTo(S.tut);
@@ -628,8 +654,7 @@ function frame(now){
   if(!stop){S.play+=dt;
     const tm=S.tut<3?0:S.tut<7?.4:1;const gdt=dt*S.speed*FAST*tm;
     if(gdt>0){const m0=Math.floor(S.t/MONTH);S.t+=gdt;const m1=Math.floor(S.t/MONTH);
-      const inc=monthGross(m0)/MONTH*gdt;S.piggy+=inc;S.monthIn+=inc;S.dayIn=(S.dayIn||0)+inc;
-      const DAY=MONTH/30;if(Math.floor(S.t/DAY)>Math.floor((S.t-gdt)/DAY)){if(S.tut>=4)pop(PIG.x,3.2,PIG.z,'오늘 +'+won(S.dayIn));S.dayIn=0;}
+      if(Math.floor(S.t/WEEK)>Math.floor((S.t-gdt)/WEEK)&&S.weekCost>0)truckCome();
       if(m1>m0)monthEnd(m0);storyTick();}
     $('season').textContent=calLabel();}
   /* 지우 */
@@ -645,26 +670,27 @@ function frame(now){
   {const sd=P.face+Math.PI/2,tx=P.x-Math.sin(P.face)*1.2+Math.sin(sd)*1.9,tz=P.z-Math.cos(P.face)*1.2+Math.cos(sd)*1.9,dx=tx-mate.position.x,dz=tz-mate.position.z,d=Math.hypot(dx,dz);
    if(d>.4&&!stop){const sp=Math.min(d*3,8);const[nx,nz]=collide(mate.position.x+dx/d*sp*dt,mate.position.z+dz/d*sp*dt,.5);mate.position.x=nx;mate.position.z=nz;mate.rotation.y=Math.atan2(dx,dz);mate.userData.ph+=dt*11*Math.min(1,sp/6);swing(mate,.6*Math.min(1,sp/6));}else swing(mate,0);}
   /* 손님 */
-  if(!stop&&S.tut>=7){custT-=dt*S.speed*FAST;if(custT<=0){custT=5/(1+.02*S.ups)*(S.choice1==='up'&&Math.floor(S.t/MONTH)<=4&&Math.floor(S.t/MONTH)>=2?1.1:1);if(NPC.length<7)spawnCustomer();}}
+  if(!stop&&S.tut>=7){custT-=dt*S.speed*FAST;if(custT<=0){custT=1.8/(1+.02*S.ups)*(upNow()?1.12:1);if(NPC.length<7)spawnCustomer();}}
   if(!stop)for(let i=NPC.length-1;i>=0;i--){const s=NPC[i];
     if(s.wait>0){s.wait-=dt;if(s.wait<=0){s.p.visible=true;if(!s.noBuy)s.bag=box(.5,.4,.3,'#c98d5a',0,1,.5,s.p);s.k++;
-        if(!s.noBuy){const b=s.reg?s.reg.buy+s.reg.buy:['🥛🍞','🍞🍎','🥛🥛🍎','🍎🍎','🥛🍞🍎'][Math.floor(R()*5)];pop(DOOR.x,4.2,DOOR.z-1,b);}if(s.onBuy){const f=s.onBuy;s.onBuy=null;f();}
-        if(s.first){S.piggy+=30;S.monthIn+=30;setTimeout(()=>{if(S.tut===3)tutTo(4);},1500);}}continue;}
+        if(!s.noBuy){const L=s.reg?s.reg.list:basket();const pay=sell(L);pop(DOOR.x,4.4,DOOR.z-1,L.map(k=>GOODS.find(g=>g.k===k).i).join('')+' +'+won(pay),true);flyNotes(pay,{x:DOOR.x,z:DOOR.z},{x:PIG.x,y:1.6,z:PIG.z});}if(s.onBuy){const f=s.onBuy;s.onBuy=null;f();}
+        if(s.first){setTimeout(()=>{if(S.tut===3)tutTo(4);},1500);}}continue;}
     const t=s.route[s.k];
     if(t[0]==='in'){s.p.visible=false;s.wait=1.3;continue;}
     if(t[0]==='bye'){scene.remove(s.p);NPC.splice(i,1);continue;}
     if(walkTo(s,t[0],t[1],3.4,dt))s.k++;s.p.position.set(s.x,0,s.z);s.p.userData.ph+=dt*9;swing(s.p,.55);}
   /* 저금통 · 발판 */
-  updatePile();pigPad.userData.ring.rotation.z+=dt;
+  updatePile();pigLabel();pigPad.userData.ring.rotation.z+=dt;
   const nearPig=Math.hypot(P.x-PIGPAD.x,P.z-PIGPAD.z)<1.4;
-  if(nearPig&&!onPig&&S.piggy>=.5&&S.tut>=4){const got=S.piggy;S.piggy=0;S.acorn+=got;setAcorn(got);flyCash(Math.ceil(got/50));pop(PIGPAD.x,2.2,PIGPAD.z,'+'+won(got));log('금고',{got:Math.round(got)});
+  if(nearPig&&!onPig&&S.piggy>=100&&S.tut>=4){const got=S.piggy;S.piggy=0;S.acorn+=got;setAcorn(got);flyCash(got);pop(PIGPAD.x,2.2,PIGPAD.z,'+'+won(got));log('금고',{got:Math.round(got)});
     if(S.tut===4){tutTo(5);if(!S.cards.includes('①'))setTimeout(()=>giveCard('①','돈','물건과 바꿀 수 있는 약속'),900);}refreshUpPad();save();}
   onPig=nearPig;
   if(!upPad&&S.tut>=7&&S.ups<UPS.length&&S.play>=(S.upAt||0)&&!stop){refreshUpPad();say('mate','새 발판이 생겼어!');}
   if(upPad){upPad.userData.ring.rotation.z+=dt;upPad.userData.ring.position.y=.3+Math.sin(now/300)*.08;
-    const ok=S.acorn>=UPS[S.ups].c;if(ok!==upPad.userData.ok)refreshUpPad();
+    const ok=S.acorn-UPS[S.ups].c>=KEEP;if(ok!==upPad.userData.ok)refreshUpPad();
     const on=upPad&&Math.hypot(P.x-upPad.position.x,P.z-upPad.position.z)<1.3;
     if(on&&!onUp&&!stop&&upPad)upPanel();onUp=on;}
+  truckStep(stop?0:dt);
   for(const g of GROW){g.t=Math.min(1,g.t+dt/1.2);g.g.scale.y=.01+.99*(1-Math.pow(1-g.t,3));}
   /* 문 */
   actT=Math.hypot(P.x-DOOR.x,P.z-DOOR.z)<2.4?'shop':null;
@@ -676,16 +702,15 @@ function frame(now){
     if(idleT>20&&!hinted){hinted=true;log('다시 알려 줌',{tut:S.tut});say('mate',{0:'저기 반짝이는 발자국 따라가 봐!',1:'문 앞 노란 단추를 눌러 봐.',2:'반짝이는 빈 칸을 눌러 봐.',4:'노란 발자국 끝에 금고가 있어!',5:'초록 발판에 올라서 봐!'}[S.tut]||'위에 할 일을 봐!');pathT=0;}
     show('together',idleT>35&&!!tutTarget()&&!autoWalk);}else show('together',false);
   $('todo').textContent=todoText();
-  $('dash').innerHTML=`이번 달 남긴 돈<br><b>+${won(S.monthIn)}</b><br>❤️ 단골 ${S.regulars}명`;
   if(toastT>0){toastT-=dt;if(toastT<=0)show('toast',false);}
   stepDialog(dt);
   /* 카메라 */
   const dd=innerWidth>=innerHeight?dist:dist*1.25;const cx=P.x+Math.sin(yaw)*Math.cos(pitch)*dd,cz=P.z+Math.cos(yaw)*Math.cos(pitch)*dd,cy=P.y+Math.sin(pitch)*dd+1.4;
   cam.position.lerp(V.set(cx,cy,cz),Math.min(1,dt*8));cam.lookAt(P.x,P.y+1.6,P.z);
   renderer.render(scene,cam);requestAnimationFrame(frame);}
-function upPanel(){const i=S.ups,u=UPS[i];if(!u)return;const ok=S.acorn>=u.c;
+function upPanel(){const i=S.ups,u=UPS[i];if(!u)return;const ok=S.acorn-u.c>=KEEP;
   openPanel(`<h2>🔨 ${u.n} <div class="chip btn say" id="psay">🔊</div></h2><div class="row"><span class="box">💵 ${won(u.c)}</span><span class="box">🙂 손님 조금 더</span></div>
-   ${ok?'<div class="chip btn go" id="ubuy">사기</div>':`<div class="row">💵 ${won(u.c-S.acorn)} 더 있으면 돼요</div>`}`,`${u.n}. ${won(u.c)}.`);
+   ${ok?'<div class="chip btn go" id="ubuy">사기</div>':`<div class="row">💵 ${won(u.c+KEEP-S.acorn)} 더 있으면 돼요</div><div style="font-size:16px;color:#6b7686">물건값으로 5만 원은 남겨 둬요</div>`}`,`${u.n}. ${won(u.c)}.`);
   const b=$('ubuy');if(b)b.onclick=()=>{S.acorn-=u.c;setAcorn(-u.c);S.ups++;S.upAt=S.play+30;placeUp(i,true);log(i===0?'첫 사기':'작은 사기',{i});closePanel();refreshUpPad();save();
     pop(u.x,2.5,u.z,'✨ '+u.n);if(S.tut===5)tutTo(6);else if(S.ups===UPS.length)say('mate','가게가 완전 멋있어졌다!');};}
 document.addEventListener('visibilitychange',()=>{if(document.hidden){log('끔',{tut:S.tut,m:Math.floor(S.t/MONTH)});save();}});
