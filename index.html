@@ -39,9 +39,19 @@ body.port #acorn{font-size:28px;min-width:0;padding:4px 14px}
 #dash b{font-size:24px;color:#6dff7e}
 #jump{right:26px;bottom:26px;width:104px;height:104px;border-radius:50%;font-size:19px;flex-direction:column;background:rgba(24,28,40,.45)!important;border:4px solid rgba(255,255,255,.75)}
 #jump i{font-style:normal;font-size:34px;line-height:1}
-#act{right:146px;bottom:42px;height:76px;padding:0 24px 0 12px;font-size:22px;border-radius:16px;gap:12px}
-#act:before{content:'👆';display:flex;align-items:center;justify-content:center;width:52px;height:52px;border-radius:50%;background:#fff;font-size:26px}
-#act.bounce{animation:bn .7s infinite}
+/* 12-17 행동 단추: 점프 옆. 가까이 있는 것(가게 문)이 있으면 초록으로 켜짐 */
+#use{right:146px;bottom:26px;width:104px;height:104px;border-radius:50%;font-size:18px;flex-direction:column;gap:2px;background:rgba(24,28,40,.45)!important;border:4px solid rgba(255,255,255,.45);opacity:.55}
+#use i{font-style:normal;font-size:34px;line-height:1}
+#use.on{opacity:1;background:linear-gradient(#5fe07a,#2fb14f)!important;border-color:#fff;box-shadow:0 6px 0 #1d7a35}
+#use.on:active{transform:translateY(4px);box-shadow:0 2px 0 #1d7a35}
+#use.on.bounce{animation:bn .7s infinite}
+/* 12-17 로블록스식 '가까이 가면 뜨는 단추': 문 위에 붙어 다니고, 왼쪽 동그라미가 누르는 단추 */
+#act{transform:translate(-50%,-100%);height:auto;padding:10px 22px 10px 10px;border-radius:18px;gap:14px;background:rgba(24,28,40,.92)!important;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+#act .key{display:flex;align-items:center;justify-content:center;width:72px;height:72px;border-radius:50%;background:linear-gradient(#5fe07a,#2fb14f);border:4px solid #fff;font-size:34px;box-shadow:0 5px 0 #1d7a35}
+#act .t{display:flex;flex-direction:column;align-items:flex-start;line-height:1.15}
+#act .t small{font-size:17px;opacity:.85}#act .t b{font-size:28px}
+#act:active .key{transform:translateY(4px);box-shadow:0 1px 0 #1d7a35}
+#act.bounce .key{animation:bn .7s infinite}
 #together{left:50%;bottom:30px;transform:translateX(-50%);height:64px;padding:0 26px;font-size:22px;border-radius:32px}
 @keyframes bn{0%,100%{translate:0 0}50%{translate:0 -10px}}
 #joy{width:150px;height:150px;border-radius:50%;background:rgba(24,28,40,.3);border:4px solid rgba(255,255,255,.6);pointer-events:none}
@@ -74,8 +84,15 @@ h2{margin:0 -22px 14px;padding:16px 80px 16px 22px;font-size:26px;display:flex;a
 .soft{opacity:.45}
 .x{position:absolute;right:12px;top:10px;width:54px;height:54px;font-size:28px;color:#fff;background:linear-gradient(#ff6a6a,#e0393e)!important;box-shadow:0 4px 0 #9e2226!important;border-radius:14px;z-index:2}
 .say{width:48px;height:48px;font-size:22px;flex:none;border-radius:14px}
-.shelf{display:flex;gap:12px;margin:14px 0}
-.slot{width:110px;height:110px;font-size:56px;border:4px dashed #9aa6b8;border-radius:18px;background:#f4f7fb;box-shadow:none}
+.shelf{display:flex;gap:10px;margin:12px 0;justify-content:center}
+.slot{flex:1 1 0;min-width:0;min-height:200px;padding:10px 4px;border:4px dashed #9aa6b8;border-radius:18px;background:#f4f7fb;box-shadow:none;display:flex;flex-direction:column;align-items:center;gap:4px}
+.slot .em{font-size:52px;line-height:1.1;opacity:.35}.slot.full .em,.slot.glow .em{opacity:1}
+.slot .nm{font-size:19px;font-weight:800}.slot .pr{font-size:16px;line-height:1.25;text-align:center}.slot .buy b,.slot .sell b{display:block;font-size:20px}
+.slot .buy b{color:#d9480f}.slot .sell b{color:#2b8a3e}.slot .keep{min-height:22px;color:#1c7ed6;font-weight:700}
+.flow{display:flex;align-items:center;justify-content:center;gap:4px;margin:10px 0 4px;font-size:16px}
+.flow>div{display:flex;flex-direction:column;align-items:center;background:#eef2f7;border-radius:14px;padding:6px 4px;flex:1 1 0;min-width:0;text-align:center}
+.flow>div span{font-size:34px}.flow>div b{font-size:17px}.flow>div small{font-size:16px;color:#6b7686}.flow .me{background:#fff6c2}
+.flow i{font-style:normal;font-weight:800;color:#1c7ed6;font-size:16px;text-align:center;line-height:1.2}
 .slot.full{border:4px solid #2fb14f;background:#fff}
 .slot.glow{background:#fff6c2;border-color:#ffb300;animation:bn .7s infinite}
 .opt{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 14px}
@@ -120,6 +137,7 @@ body.port #full.dress>div{left:12px;right:12px;bottom:12px;height:56%}
 <div id="act" class="ui chip out btn hide"></div>
 <div id="together" class="ui chip out btn hide">👣 같이 가기</div>
 <div id="jump" class="ui chip out btn hide"><i>⤒</i>점프</div>
+<div id="use" class="ui chip out btn hide"><i>👆</i><span>누르기</span></div>
 <div id="joy" class="ui hide"><div id="knob"></div></div>
 <div id="finger" class="ui hide">👆</div>
 <div id="bubble" class="chip"></div>
@@ -373,19 +391,24 @@ function shopPanel(){
   const filled=S.tut>2?3:(S.flags.shelf||0);
   const items=GOODS.map(g=>[g.i,g.n,g.buy/100,g.sell/100]);
   const p=priceUp();
-  openPanel(`<h2>🏪 ${S.company||'우리 가게'} <div class="chip btn say" id="psay">🔊</div></h2><span class="tag">④ 팔기</span>
-   <div class="shelf">${items.map((it,i)=>`<div class="slot btn ${i<filled?'full':''} ${S.tut===2&&i===filled?'glow':''}" data-i="${i}">${i<filled?it[0]:'＋'}</div>`).join('')}</div>
-   <div class="row" style="font-size:22px">🚚 이웃에서 사 와서 → 🏪 조금 더 받고 팔아요 → 💰</div>
+  const bv=g=>g.buy+(p?100:0),sv=g=>g.sell+(upNow()?100:0);
+  openPanel(`<h2>🏪 ${S.company||'우리 가게'} <div class="chip btn say" id="psay">🔊</div></h2>
+   <div class="flow"><div><span>🚚</span><b>번개 상사</b><small>물건 회사</small></div><i>사 와요<br>➜</i><div class="me"><span>🏪</span><b>우리 가게</b></div><i>팔아요<br>➜</i><div><span>🙂</span><b>손님</b></div></div>
+   ${S.tut===2?`<div class="box" style="font-size:19px;text-align:center">물건을 <b style="color:#d9480f">사 온 값</b>보다 조금 더 받고 <b style="color:#2b8a3e">팔면</b>, 그 차이가 우리 돈이 돼요</div>`:''}
+   <div class="shelf">${GOODS.map((g,i)=>`<div class="slot btn ${i<filled?'full':''} ${S.tut===2&&i===filled?'glow':''}" data-i="${i}">
+     <div class="em">${g.i}</div><div class="nm">${g.n}</div>
+     <div class="pr buy">사 오는 값 <b>${fmt(bv(g))}원</b></div><div class="pr sell">파는 값 <b>${fmt(sv(g))}원</b></div>
+     <div class="pr keep">${i<filled?`하나에 <b>${fmt(sv(g)-bv(g))}원</b> 남아요`:(S.tut===2&&i===filled?'👆 눌러서 사 오기':'')}</div></div>`).join('')}</div>
    ${S.tut>2?`<div>이번 달 손님이 낸 돈 <span class="big">${won(S.monthIn)}</span></div>
    <div class="row"><span class="chip btn" id="more" style="height:48px;padding:0 16px;font-size:17px">자세히</span></div>
-   <div id="moreBox" class="hide" style="font-size:17px">${items.map(it=>`<div class="box" style="margin:6px 0">${it[0]} ${it[1]}: 사 온 값 ${fmt((it[2]+p)*100)}원 → 파는 값 ${fmt((it[3]+(S.choice1==='up'&&p?1:0))*100)}원 · 하나에 ${fmt((it[3]-it[2]-(S.choice1==='up'&&p?0:p))*100)}원 남음</div>`).join('')}
-   <div class="box" style="margin:6px 0">🚚 물건값은 일주일에 한 번 번개 상사 트럭에 내요</div><div class="box" style="margin:6px 0">한 달에 한 번: 가게 빌린 값·전기 ${won(RUN)} · ❤️ 단골 ${S.regulars}명</div></div>`:''}`,
-   S.tut===2?'물건부터 채우자! 빈 칸을 눌러 봐.':`${S.company||'우리 가게'}. 이웃에서 사 와서 조금 더 받고 팔아요.`);
+   <div id="moreBox" class="hide" style="font-size:17px"><div class="box" style="margin:6px 0">🚚 판 물건값은 일주일에 한 번 번개 상사 트럭이 와서 받아 가요</div><div class="box" style="margin:6px 0">한 달에 한 번: 가게 빌린 값·전기 ${won(RUN)} · ❤️ 단골 ${S.regulars}명</div></div>`:''}`,
+   S.tut===2?'번개 상사에서 물건을 사 와서, 손님에게 조금 더 받고 팔아요. 반짝이는 우유부터 눌러서 사 와 봐!':`${S.company||'우리 가게'}. 번개 상사에서 사 와서, 손님에게 조금 더 받고 팔아요.`);
   const mo=$('more');if(mo)mo.onclick=()=>$('moreBox').classList.toggle('hide');
   document.querySelectorAll('.slot').forEach(el=>el.onclick=()=>{if(S.tut!==2)return;const i=+el.dataset.i,f=S.flags.shelf||0;if(i!==f)return;
-    S.flags.shelf=f+1;el.classList.add('full');el.classList.remove('glow');el.textContent=items[i][0];
-    const nx=document.querySelector(`.slot[data-i="${f+1}"]`);if(nx)nx.classList.add('glow');
-    if(S.flags.shelf>=3){log('진열 끝');setTimeout(()=>{closePanel();S.tut=3;tutTo(3);save();},700);}});}
+    S.flags.shelf=f+1;el.classList.add('full');el.classList.remove('glow');const g=GOODS[i];el.querySelector('.keep').innerHTML=`하나에 <b>${fmt(g.sell-g.buy)}원</b> 남아요`;
+    speak(`${g.n}, ${fmt(g.buy)}원에 사 왔어요. 손님에게 ${fmt(g.sell)}원에 팔면 ${fmt(g.sell-g.buy)}원이 남아요.`);
+    const nx=document.querySelector(`.slot[data-i="${f+1}"]`);if(nx){nx.classList.add('glow');nx.querySelector('.keep').textContent='👆 눌러서 사 오기';}
+    if(S.flags.shelf>=3){log('진열 끝');setTimeout(()=>{closePanel();S.tut=3;tutTo(3);save();},3200);}});}
 function priceUp(){return S.flags.oilUp&&!S.flags.oilDown?1:0;}
 /* 물건 (2026 마트 값 · 가게가 남기는 몫 약 25%) */
 const GOODS=[{k:'milk',i:'🥛',n:'우유 1L',buy:2200,sell:2900},{k:'bread',i:'🍞',n:'식빵',buy:3000,sell:4000},{k:'apple',i:'🍎',n:'사과 1개',buy:4500,sell:6000}];
@@ -527,6 +550,7 @@ addEventListener('pointerup',up);addEventListener('pointercancel',up);
 const keys={};addEventListener('keydown',e=>{keys[e.code]=1;if(e.code==='Space')jump();});addEventListener('keyup',e=>keys[e.code]=0);
 function jump(){if(P.y<=.001)P.vy=8.5;}
 $('jump').addEventListener('pointerdown',e=>{e.stopPropagation();jump();});
+$('use').addEventListener('pointerdown',e=>{e.stopPropagation();if(actT==='shop')shopPanel();});
 let actT=null;$('act').addEventListener('pointerdown',e=>{e.stopPropagation();if(actT==='shop')shopPanel();});
 $('together').addEventListener('pointerdown',e=>{e.stopPropagation();autoWalk=true;S.flags.together=(S.flags.together||0)+1;log('같이 가기',{tut:S.tut});show('together',false);});
 $('todo').addEventListener('pointerdown',e=>{e.stopPropagation();pathT=0;idleT=0;});
@@ -625,7 +649,7 @@ function naming(){
   $('nok').onclick=()=>{const c=$('nc').value.trim(),m=$('nm').value.trim();if(!c||!m){speak(!c?'회사 이름을 정해 줘.':'친구 이름을 정해 줘.');return;}
     S.company=c;S.mate.name=m;log('이름 짓기');buildPeople();closetPanel(false,'j');};}
 function enterVillage(){if(!S.started){S.started=true;log('마을 도착');}setCompanySign();buildPeople();
-  ['top','tr','menu','jump','todo'].forEach(id=>show(id,true));
+  ['top','tr','menu','jump','use','todo'].forEach(id=>show(id,true));
   if(S.tut>=7){openMenu('news');openMenu('book');openMenu('closet');}
   for(let i=0;i<S.ups;i++)placeUp(i,false);refreshUpPad();setAcorn();badge();
   if(S.tut<3&&S.tut!==2)tutTo(S.tut===1?1:0);else if(S.tut===2){S.tut=1;tutTo(1);}else if(S.tut<7)tutTo(S.tut);
@@ -694,7 +718,9 @@ function frame(now){
   for(const g of GROW){g.t=Math.min(1,g.t+dt/1.2);g.g.scale.y=.01+.99*(1-Math.pow(1-g.t,3));}
   /* 문 */
   actT=Math.hypot(P.x-DOOR.x,P.z-DOOR.z)<2.4?'shop':null;
-  show('act',!!actT&&!stop);if(actT){$('act').textContent='🚪 '+(S.company||'가게')+' 들어가기';$('act').classList.toggle('bounce',S.tut===1);}
+  show('act',!!actT&&!stop);pigPad.userData.sp.visible=!actT;
+  {const u=$('use'),on=!!actT&&!stop;if(u.classList.contains('on')!==on){u.classList.toggle('on',on);u.querySelector('i').textContent=on?'🚪':'👆';u.querySelector('span').textContent=on?'들어가기':'누르기';}u.classList.toggle('bounce',on&&S.tut===1);}if(actT){const nm=S.company||'우리 가게';if($('act').dataset.nm!==nm){$('act').dataset.nm=nm;$('act').innerHTML=`<span class="key">👆</span><span class="t"><small>🚪 ${nm}</small><b>들어가기</b></span>`;}
+    const[ax,ay,av]=toScreen(DOOR.x,2.2,DOOR.z);$('act').style.left=Math.max(130,Math.min(innerWidth-130,ax))+'px';$('act').style.top=Math.max(150,Math.min(innerHeight-20,ay))+'px';$('act').classList.toggle('bounce',S.tut===1);}
   if(S.tut===0&&Math.hypot(P.x-DOOR.x,P.z-DOOR.z)<2.4)tutTo(1);
   /* 길 안내 · 막혔을 때 (상세 7-4) */
   updateGuide(dt,now);
